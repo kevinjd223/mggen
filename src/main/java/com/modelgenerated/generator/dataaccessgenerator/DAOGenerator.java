@@ -594,6 +594,8 @@ public class DAOGenerator extends JavaCodeBaseGenerator {
             code.addLine("            statement.setBytes(" + index++ + ", " + varName + ".getId().getByteValue());");
         } else if (findField.getType() == FieldTypeEnum.STRING) {
             code.addLine("            statement.setString(" + index++ + ", " + varName + ");");
+        } else if (findField.getType() == FieldTypeEnum.ENUM) {
+            code.addLine("            statement.setString(" + index++ + ", " + varName + ".getValue());");
         } else if (findField.getType() == FieldTypeEnum.READONLYJOIN) {
             code.addLine("            // name: " + findField.getName());
             code.addLine("            // realname: " + findField.getRealColumnName());

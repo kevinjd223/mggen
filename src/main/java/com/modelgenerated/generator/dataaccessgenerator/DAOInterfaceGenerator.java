@@ -8,6 +8,7 @@
 package com.modelgenerated.generator.dataaccessgenerator;
 
 
+import com.modelgenerated.generator.java.ImportGenerator;
 import com.modelgenerated.modelmetadata.ClassDescriptor;
 import com.modelgenerated.modelmetadata.ObjectDescriptor;
 import com.modelgenerated.modelmetadata.FieldDescriptor;
@@ -54,22 +55,23 @@ public class DAOInterfaceGenerator extends JavaCodeBaseGenerator {
     }
     protected void generateImports() {
         code.addLine();
-        
+        ImportGenerator importGenerator = new ImportGenerator();
+
         String valueObjectInterfacePackage = objectDescriptor.getValueObjectInterface().getPackage();
         if (!valueObjectInterfacePackage.equals(getPackageName())) {
-            code.addLine("import " + objectDescriptor.getValueObjectInterface().getFQN() + ";");            
+            importGenerator.addImport(objectDescriptor.getValueObjectInterface().getFQN());
         }
         String listInterfacePackage = objectDescriptor.getListInterface().getPackage();
         if (!listInterfacePackage.equals(getPackageName())) {
-            code.addLine("import " + objectDescriptor.getListInterface().getFQN() + ";");            
+            importGenerator.addImport(objectDescriptor.getListInterface().getFQN());
         }
-        
-        code.addLine("import com.modelgenerated.foundation.dataaccess.DataAccessObject;");
-        code.addLine("import com.modelgenerated.foundation.dataaccess.SearchCriteria;");
-        code.addLine("import com.modelgenerated.foundation.dataaccess.TransactionContext;");
-        code.addLine("import com.modelgenerated.foundation.dataaccess.UserContext;");
-        code.addLine("import com.modelgenerated.foundation.dataaccess.ValueObject;");
-        code.addLine("import com.modelgenerated.foundation.identity.Identity;");
+
+        importGenerator.addImport("com.modelgenerated.foundation.dataaccess.DataAccessObject");
+        importGenerator.addImport("com.modelgenerated.foundation.dataaccess.SearchCriteria");
+        importGenerator.addImport("com.modelgenerated.foundation.dataaccess.TransactionContext");
+        importGenerator.addImport("com.modelgenerated.foundation.dataaccess.UserContext");
+        importGenerator.addImport("com.modelgenerated.foundation.dataaccess.ValueObject");
+        importGenerator.addImport("com.modelgenerated.foundation.identity.Identity");
         
         Model model = objectDescriptor.getModel();        
         for (FieldDescriptor field : objectDescriptor.getFields()) {
@@ -79,11 +81,29 @@ public class DAOInterfaceGenerator extends JavaCodeBaseGenerator {
                 if (childObjectDesciptor != null) {
                     String voInterface = childObjectDesciptor.getValueObjectInterface().getFQN();
                     Assert.check(voInterface != null, "voInterface != null");
-                    code.addLine("import " + voInterface + ";");            
+                    importGenerator.addImport(voInterface);
                 }
             }
-        }                
-        code.addLine("import java.util.Map;");
+        }
+        for (ClassDescriptor classDescriptor : objectDescriptor.getClassFieldClasses()) {
+            importGenerator.addImport(classDescriptor.getFQN());
+        }
+        // include all class that are used in case one is used in a fingBy.
+        for (FieldDescriptor field : objectDescriptor.getFields()) {
+            if (field.getType() == FieldTypeEnum.CLASS) {
+                ObjectDescriptor childObjectDesciptor = model.findObject(field.getClassDescriptor().getFQN());
+                if (childObjectDesciptor != null) {
+                    String daoInterface = childObjectDesciptor.getDAOInterface().getFQN();
+                    Assert.check(daoInterface != null, "voInterface != null");
+                    importGenerator.addImport(daoInterface);
+                }
+            } else if (field.getType() == FieldTypeEnum.ENUM) {
+                importGenerator.addImport(field.getClassDescriptor().getFQN());
+            }
+        }
+        importGenerator.addImport("java.util.Map");
+
+        code.add(importGenerator.getImports(objectDescriptor.getDAOImplementation().getPackage()));
     }
 
     protected void generateClassJavaDocs() {
